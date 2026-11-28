@@ -121,7 +121,29 @@ export function App() {
 
   const handleCloseResultModal = () => {
     setResultTicket(null);
+    if (remainingCount === 0) {
+      setTickets(
+        createInitialTickets(
+          countsToDistribution(adminConfig.counts),
+          adminConfig.totalTickets,
+          adminConfig.prizes
+        )
+      );
+    }
   };
+
+  // 새로고침 등으로 모든 카드가 이미 열려 있고 모달이 닫혀 있는 경우 자동 리셋
+  useEffect(() => {
+    if (tickets.length > 0 && remainingCount === 0 && !active && !resultTicket) {
+      setTickets(
+        createInitialTickets(
+          countsToDistribution(adminConfig.counts),
+          adminConfig.totalTickets,
+          adminConfig.prizes
+        )
+      );
+    }
+  }, [tickets.length, remainingCount, active, resultTicket, adminConfig]);
 
   const handleResetBoard = (
     counts: Record<PrizeGrade, number>,
