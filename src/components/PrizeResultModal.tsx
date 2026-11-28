@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import Confetti from 'react-confetti';
 import { Award, Gift, Trophy, X } from 'lucide-react';
 import { PRIZE_CATALOG } from '../data/prizes';
 import type { PrizeGrade, Ticket } from '../types/kuji';
@@ -7,6 +8,18 @@ interface PrizeResultModalProps {
   ticket: Ticket;
   onClose: () => void;
 }
+
+interface ConfettiConfig {
+  numberOfPieces: number;
+  colors: string[];
+}
+
+const CONFETTI_EMIT_MS = 1200;
+const CONFETTI_FADE_MS = 2300;
+const CONFETTI_GRAVITY = 0.65;
+const CONFETTI_LEFT_VELOCITY_X = { min: 4, max: 24 };
+const CONFETTI_RIGHT_VELOCITY_X = { min: -24, max: -4 };
+const CONFETTI_VELOCITY_Y = { min: -44, max: -24 };
 
 function getResultTheme(grade: PrizeGrade) {
   switch (grade) {
@@ -24,6 +37,10 @@ function getResultTheme(grade: PrizeGrade) {
         iconColor: 'text-prize-a-light',
         animClass: 'animate-prize-a-text',
         showShine: true,
+        confetti: {
+          numberOfPieces: 400,
+          colors: ['#fff3b0', '#f6e27a', '#fbbf24', '#d4af37', '#f59e0b', '#ffffff'],
+        } satisfies ConfettiConfig,
         Icon: Trophy,
       };
     case 'B':
@@ -40,6 +57,10 @@ function getResultTheme(grade: PrizeGrade) {
         iconColor: 'text-prize-b-accent',
         animClass: 'animate-prize-b-text',
         showShine: true,
+        confetti: {
+          numberOfPieces: 220,
+          colors: ['#ffffff', '#f1f5f9', '#e5e7eb', '#cbd5e1', '#94a3b8'],
+        } satisfies ConfettiConfig,
         Icon: Award,
       };
     case 'C':
@@ -56,6 +77,10 @@ function getResultTheme(grade: PrizeGrade) {
         iconColor: 'text-prize-c-light',
         animClass: 'animate-prize-c-text',
         showShine: false,
+        confetti: {
+          numberOfPieces: 100,
+          colors: ['#f3be96', '#d68c59', '#b86b3a', '#e8a87c', '#fffaf3'],
+        } satisfies ConfettiConfig,
         Icon: Gift,
       };
     case 'D':
@@ -70,24 +95,51 @@ function getResultTheme(grade: PrizeGrade) {
         iconColor: 'text-prize-d',
         animClass: 'animate-prize-d-text',
         showShine: false,
+        confetti: null,
         Icon: Gift,
       };
   }
 }
 
 export function PrizeResultModal({ ticket, onClose }: PrizeResultModalProps) {
+  const [viewport, setViewport] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  const [isEmitting, setIsEmitting] = useState(true);
+  const [isFadingOut, setIsFadingOut] = useState(false);
   const prize = PRIZE_CATALOG[ticket.grade];
   const theme = getResultTheme(ticket.grade);
   const PrizeIcon = theme.Icon;
 
   useEffect(() => {
+    const emitTimer = window.setTimeout(() => {
+      setIsEmitting(false);
+    }, CONFETTI_EMIT_MS);
+
+    const fadeTimer = window.setTimeout(() => {
+      setIsFadingOut(true);
+    }, CONFETTI_FADE_MS);
+
+    const handleResize = () => {
+      setViewport({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
         onClose();
       }
     };
+    window.addEventListener('resize', handleResize);
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.clearTimeout(emitTimer);
+      window.clearTimeout(fadeTimer);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [onClose]);
 
   return (
@@ -101,6 +153,51 @@ export function PrizeResultModal({ ticket, onClose }: PrizeResultModalProps) {
         theme.screenBg,
       ].join(' ')}
     >
+      {/* A~C상 등급별 좌·우 2중 폭죽 효과 — 양쪽 하단에서 중앙 위로 교차 발사 (D상은 폭죽 없음) */}
+      {theme.confetti && (
+        <>
+          <Confetti
+            width={viewport.width}
+            height={viewport.height}
+            numberOfPieces={isEmitting ? theme.confetti.numberOfPieces : 0}
+            colors={theme.confetti.colors}
+            gravity={CONFETTI_GRAVITY}
+            initialVelocityX={CONFETTI_LEFT_VELOCITY_X}
+            initialVelocityY={CONFETTI_VELOCITY_Y}
+            confettiSource={{
+              x: 0,
+              y: viewport.height,
+              w: viewport.width * 0.25,
+              h: 0,
+            }}
+            recycle={isEmitting}
+            className={[
+              'pointer-events-none !fixed inset-0 z-20 transition-opacity duration-500',
+              isFadingOut ? 'opacity-0' : 'opacity-100',
+            ].join(' ')}
+          />
+          <Confetti
+            width={viewport.width}
+            height={viewport.height}
+            numberOfPieces={isEmitting ? theme.confetti.numberOfPieces : 0}
+            colors={theme.confetti.colors}
+            gravity={CONFETTI_GRAVITY}
+            initialVelocityX={CONFETTI_RIGHT_VELOCITY_X}
+            initialVelocityY={CONFETTI_VELOCITY_Y}
+            confettiSource={{
+              x: viewport.width * 0.75,
+              y: viewport.height,
+              w: viewport.width * 0.25,
+              h: 0,
+            }}
+            recycle={isEmitting}
+            className={[
+              'pointer-events-none !fixed inset-0 z-20 transition-opacity duration-500',
+              isFadingOut ? 'opacity-0' : 'opacity-100',
+            ].join(' ')}
+          />
+        </>
+      )}
       {/* 상단 우측 수동 닫기 X 버튼 */}
       <button
         type="button"
