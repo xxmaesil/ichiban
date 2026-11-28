@@ -1,0 +1,438 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+}
+
+/* 키오스크 보드의 은은한 도트 + 스포트라이트 배경 */
+.kuji-board-bg {
+  background-color: var(--color-board-surface);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(213, 155, 255, 0.2), transparent 55%),
+    radial-gradient(circle at 50% 100%, rgba(155, 81, 224, 0.25), transparent 60%),
+    radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 14px 14px;
+}
+
+/* 쿠폰 외곽 오렌지 프레임 & 앞면 질감 */
+.kuji-ticket-surface {
+  background-color: var(--color-ticket-unopened);
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(255, 255, 255, 0.22), transparent 45%),
+    radial-gradient(circle at 82% 85%, rgba(159, 62, 18, 0.35), transparent 50%),
+    linear-gradient(
+      135deg,
+      var(--color-ticket-unopened-light) 0%,
+      var(--color-ticket-unopened) 55%,
+      var(--color-ticket-unopened-hover) 100%
+    );
+}
+
+/* 배경 오버레이 부드러운 페이드인 */
+@keyframes kuji-backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* 클릭한 카드 위치에서 작은 상태로 오른쪽(시계방향) 3회전하며 커지는 애니메이션 */
+@keyframes kuji-card-glide-in {
+  0% {
+    transform: translate3d(var(--from-x, 0px), var(--from-y, 40px), 0)
+      scale(var(--from-scale-x, 0.22), var(--from-scale-y, 0.22))
+      rotate(0deg);
+    opacity: 0.85;
+  }
+  78% {
+    transform: translate3d(0, 0, 0) scale(1.04) rotate(1088deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(1080deg);
+    opacity: 1;
+  }
+}
+
+/* 카드 등장 시 함께 휘감으며 퍼지는 회오리 이펙트 */
+@keyframes kuji-vortex-swirl {
+  0% {
+    opacity: 0;
+    transform: scale(0.25) rotate(0deg);
+  }
+  25% {
+    opacity: 0.95;
+    transform: scale(0.95) rotate(360deg);
+  }
+  75% {
+    opacity: 0.72;
+    transform: scale(1.22) rotate(900deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42) rotate(1140deg);
+  }
+}
+
+@keyframes kuji-vortex-swirl-inner {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-40deg);
+  }
+  30% {
+    opacity: 0.9;
+    transform: scale(0.9) rotate(420deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28) rotate(1260deg);
+  }
+}
+
+/* 영상 Phase 2~3: 카드 확대 시 중앙에서 부드럽게 퍼졌다 사라지는 방사형 화이트 라이트 플래시 */
+@keyframes kuji-radial-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  38% {
+    opacity: 0.92;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+/* A상 당첨 시 짧은 화이트 라디얼 버스트 플래시 */
+@keyframes prize-a-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  35% {
+    opacity: 0.85;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+/* 상단 헤더/안내 문구 부드러운 등장 */
+@keyframes kuji-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 화살표 오른쪽 유도 모션 */
+@keyframes arrow-nudge {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+}
+
+/* ==========================================================================
+   당첨 등급별 결과 강조 애니메이션 (드래그 완료 후 재생)
+   A상(최상) > B상(상) > C상(중) > D상 이하(담백)
+   ========================================================================== */
+
+/* A상: 강렬한 탄성 줌 + 황금빛 펄스 */
+@keyframes prize-a-text {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-6deg);
+    filter: brightness(1.8);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.18) rotate(2deg);
+    filter: brightness(1.3);
+  }
+  78% {
+    transform: scale(0.95) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: brightness(1);
+  }
+}
+
+@keyframes prize-a-card-pulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.045);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes prize-burst-particle {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.4);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--burst-x, 0px), var(--burst-y, -40px)) scale(1.15);
+  }
+}
+
+/* B상: 경쾌한 바운스 + 광택 스윕 */
+@keyframes prize-b-text {
+  0% {
+    opacity: 0;
+    transform: scale(0.65) translateY(8px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes prize-shine-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+/* C상: 깔끔한 상승 팝 */
+@keyframes prize-c-text {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* D상 이하: 담백하고 잔잔한 페이드 */
+@keyframes prize-d-text {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+}
+
+/* 상품 결과 모달 등장 */
+@keyframes kuji-result-modal-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-kuji-backdrop {
+  animation: kuji-backdrop-in var(--duration-backdrop) var(--ease-smooth) forwards;
+}
+
+.animate-kuji-card-glide {
+  animation: kuji-card-glide-in 900ms cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-kuji-vortex {
+  animation: kuji-vortex-swirl 1020ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-kuji-vortex-inner {
+  animation: kuji-vortex-swirl-inner 960ms cubic-bezier(0.16, 1, 0.3, 1) 40ms forwards;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.animate-kuji-radial-flash {
+  animation: kuji-radial-flash 680ms ease-in-out 120ms forwards;
+  opacity: 0;
+}
+
+.animate-prize-a-flash {
+  animation: prize-a-flash 520ms ease-out forwards;
+  opacity: 0;
+}
+
+.animate-kuji-fade-up {
+  opacity: 0;
+  animation: kuji-fade-up 320ms var(--ease-smooth) 140ms forwards;
+}
+
+.animate-arrow-nudge {
+  animation: arrow-nudge 1.3s ease-in-out infinite;
+}
+
+.animate-prize-a-text {
+  animation: prize-a-text 620ms var(--ease-smooth) forwards;
+}
+
+.animate-prize-a-card {
+  animation: prize-a-card-pulse 520ms var(--ease-smooth) forwards;
+}
+
+.animate-prize-burst {
+  animation: prize-burst-particle 760ms var(--ease-smooth) forwards;
+}
+
+.animate-prize-b-text {
+  animation: prize-b-text 460ms var(--ease-smooth) forwards;
+}
+
+.animate-prize-shine {
+  animation: prize-shine-sweep 820ms var(--ease-smooth) 80ms forwards;
+}
+
+.animate-prize-c-text {
+  animation: prize-c-text 360ms var(--ease-smooth) forwards;
+}
+
+.animate-prize-d-text {
+  animation: prize-d-text 320ms ease-out forwards;
+}
+
+/* 상품 결과 전체화면 상단 메탈릭 리본 & 메달 링 (A: 금색, B: 은색, C: 동색, D: 회색) */
+.medal-ribbon-a {
+  background: linear-gradient(
+    90deg,
+    var(--primitive-gold-700) 0%,
+    var(--primitive-gold-500) 18%,
+    var(--primitive-gold-200) 48%,
+    var(--primitive-gold-300) 76%,
+    var(--primitive-gold-700) 100%
+  );
+  border-top: 2px solid var(--primitive-gold-200);
+  border-bottom: 2px solid var(--primitive-gold-700);
+  box-shadow: 0 8px 30px rgba(251, 191, 36, 0.35);
+}
+
+.medal-ring-a {
+  background: linear-gradient(
+    145deg,
+    var(--primitive-gold-200) 0%,
+    var(--primitive-gold-500) 45%,
+    var(--primitive-gold-700) 100%
+  );
+  box-shadow: 0 0 28px rgba(251, 191, 36, 0.65), 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+.medal-ribbon-b {
+  background: linear-gradient(
+    90deg,
+    var(--primitive-silver-600) 0%,
+    var(--primitive-silver-400) 20%,
+    var(--primitive-silver-100) 50%,
+    var(--primitive-silver-200) 78%,
+    var(--primitive-silver-600) 100%
+  );
+  border-top: 2px solid var(--primitive-silver-100);
+  border-bottom: 2px solid var(--primitive-silver-600);
+  box-shadow: 0 8px 26px rgba(226, 232, 240, 0.28);
+}
+
+.medal-ring-b {
+  background: linear-gradient(
+    145deg,
+    var(--primitive-silver-100) 0%,
+    var(--primitive-silver-400) 48%,
+    var(--primitive-silver-600) 100%
+  );
+  box-shadow: 0 0 22px rgba(226, 232, 240, 0.48), 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+.medal-ribbon-c {
+  background: linear-gradient(
+    90deg,
+    var(--primitive-bronze-700) 0%,
+    var(--primitive-bronze-500) 20%,
+    var(--primitive-bronze-200) 50%,
+    var(--primitive-bronze-400) 78%,
+    var(--primitive-bronze-700) 100%
+  );
+  border-top: 2px solid var(--primitive-bronze-200);
+  border-bottom: 2px solid var(--primitive-bronze-700);
+  box-shadow: 0 8px 24px rgba(214, 140, 89, 0.3);
+}
+
+.medal-ring-c {
+  background: linear-gradient(
+    145deg,
+    var(--primitive-bronze-200) 0%,
+    var(--primitive-bronze-400) 48%,
+    var(--primitive-bronze-700) 100%
+  );
+  box-shadow: 0 0 20px rgba(214, 140, 89, 0.45), 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+.medal-ribbon-d {
+  background: linear-gradient(
+    90deg,
+    var(--primitive-gray-700) 0%,
+    var(--primitive-gray-500) 24%,
+    var(--primitive-gray-300) 52%,
+    var(--primitive-gray-500) 80%,
+    var(--primitive-gray-700) 100%
+  );
+  border-top: 2px solid var(--primitive-gray-300);
+  border-bottom: 2px solid var(--primitive-gray-700);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.medal-ring-d {
+  background: linear-gradient(
+    145deg,
+    var(--primitive-gray-300) 0%,
+    var(--primitive-gray-500) 50%,
+    var(--primitive-gray-700) 100%
+  );
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+
+.animate-kuji-result-modal {
+  animation: kuji-result-modal-in 360ms var(--ease-smooth) forwards;
+}

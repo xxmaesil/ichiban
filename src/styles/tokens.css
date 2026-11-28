@@ -1,0 +1,138 @@
+/* ==========================================================================
+   Design Tokens — Ichiban Kuji Web
+   1) Primitive Tokens (:root) : 원본 팔레트 및 기초 수치
+   2) Semantic Tokens (@theme) : Tailwind CSS v4 유틸리티로 직접 노출되는 토큰
+   ========================================================================== */
+
+:root {
+  /* Palette — Board & Frame */
+  --primitive-navy-950: #141326;
+  --primitive-navy-900: #22244a;
+  --primitive-navy-800: #2d3060;
+  --primitive-violet-500: #9b51e0;
+  --primitive-violet-300: #d59bff;
+  --primitive-indigo-500: #6d5dfc;
+
+  /* Palette — Ticket (Unopened / Orange) */
+  --primitive-orange-400: #ff8a3d;
+  --primitive-orange-500: #f26c24;
+  --primitive-orange-600: #d95514;
+  --primitive-orange-700: #9f3e12;
+  --primitive-cream-50: #fffaf3;
+  --primitive-cream-100: #f6ead6;
+
+  /* Palette — Ticket (Opened / Dark Slate & Bronze) */
+  --primitive-slate-900: #1e2028;
+  --primitive-slate-800: #2e313d;
+  --primitive-bronze-600: #7c5238;
+  --primitive-bronze-800: #4c3224;
+
+  /* Palette — Highlights & Prize Tiers (A: Gold, B: Silver, C: Bronze, D: Gray) */
+  --primitive-yellow-300: #fff469;
+  --primitive-yellow-400: #f6e71d;
+  --primitive-gold-200: #fff3b0;
+  --primitive-gold-300: #f6e27a;
+  --primitive-gold-400: #fbbf24;
+  --primitive-gold-500: #d4af37;
+  --primitive-gold-700: #8a6200;
+
+  --primitive-silver-100: #ffffff;
+  --primitive-silver-200: #e5e7eb;
+  --primitive-silver-400: #cbd5e1;
+  --primitive-silver-600: #64748b;
+
+  --primitive-bronze-200: #f3be96;
+  --primitive-bronze-400: #d68c59;
+  --primitive-bronze-500: #b86b3a;
+  --primitive-bronze-700: #6e3b1e;
+
+  --primitive-gray-300: #9ca3af;
+  --primitive-gray-500: #6b7280;
+  --primitive-gray-700: #373b44;
+
+  --primitive-rose-400: #f472b6;
+  --primitive-purple-300: #d8b4fe;
+  --primitive-sky-300: #7dd3fc;
+
+  /* Palette — Neutrals */
+  --primitive-white: #ffffff;
+  --primitive-gray-200: #e2e5ee;
+  --primitive-gray-400: #9aa0b4;
+  --primitive-ink-900: #18181b;
+}
+
+@theme {
+  /* ---- Typography ---- */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, Roboto, "Helvetica Neue", "Segoe UI", sans-serif;
+
+  /* ---- Semantic Colors: Board & Overlay ---- */
+  --color-board-backdrop: var(--primitive-navy-950);
+  --color-board-surface: var(--primitive-navy-900);
+  --color-board-surface-elevated: var(--primitive-navy-800);
+  --color-board-frame: var(--primitive-violet-500);
+  --color-board-frame-highlight: var(--primitive-violet-300);
+  --color-overlay-backdrop: rgba(14, 13, 30, 0.84);
+
+  /* ---- Semantic Colors: Ticket (Unopened) ---- */
+  --color-ticket-unopened: var(--primitive-orange-500);
+  --color-ticket-unopened-light: var(--primitive-orange-400);
+  --color-ticket-unopened-hover: var(--primitive-orange-600);
+  --color-ticket-unopened-border: var(--primitive-orange-700);
+  --color-ticket-unopened-accent: var(--primitive-cream-50);
+  --color-ticket-peel-back: var(--primitive-cream-100);
+  --color-ticket-arrow: var(--primitive-indigo-500);
+
+  /* ---- Semantic Colors: Ticket (Opened) ---- */
+  --color-ticket-opened: var(--primitive-slate-800);
+  --color-ticket-opened-inner: var(--primitive-slate-900);
+  --color-ticket-opened-border: var(--primitive-bronze-600);
+  --color-ticket-opened-shadow: var(--primitive-bronze-800);
+
+  /* ---- Semantic Colors: Highlights & Prize Tiers ---- */
+  --color-highlight-yellow: var(--primitive-yellow-400);
+  --color-highlight-glow: var(--primitive-yellow-300);
+  --color-prize-a: var(--primitive-gold-400);
+  --color-prize-a-light: var(--primitive-gold-200);
+  --color-prize-b: var(--primitive-silver-200);
+  --color-prize-b-accent: var(--primitive-silver-100);
+  --color-prize-c: var(--primitive-bronze-400);
+  --color-prize-c-light: var(--primitive-bronze-200);
+  --color-prize-d: var(--primitive-gray-300);
+
+  /* ---- Semantic Colors: Text ---- */
+  --color-text-primary: var(--primitive-white);
+  --color-text-secondary: var(--primitive-gray-200);
+  --color-text-muted: var(--primitive-gray-400);
+  --color-text-inverse: var(--primitive-ink-900);
+
+  /* ---- Spacing ---- */
+  --spacing-board-padding: 1.25rem;
+  --spacing-ticket-gap: 0.5rem;
+
+  /* ---- Border Radius ---- */
+  --radius-board: 1.5rem;
+  --radius-ticket: 0.375rem;
+  --radius-ticket-lg: 0.875rem;
+
+  /* ---- Shadows & Glows ---- */
+  --shadow-board-glow: 0 0 28px rgba(155, 81, 224, 0.55),
+    inset 0 0 18px rgba(213, 155, 255, 0.3);
+  --shadow-ticket-card: 0 3px 6px rgba(10, 10, 22, 0.45);
+  --shadow-ticket-hover: 0 0 0 2px var(--primitive-yellow-300),
+    0 0 16px rgba(246, 231, 29, 0.65);
+  --shadow-ticket-modal: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --shadow-prize-a: 0 0 0 3px var(--primitive-gold-400),
+    0 0 42px rgba(251, 191, 36, 0.85),
+    0 0 80px rgba(245, 158, 11, 0.45);
+  --shadow-prize-b: 0 0 0 2px var(--primitive-rose-400),
+    0 0 30px rgba(244, 114, 182, 0.65);
+  --shadow-prize-c: 0 0 0 2px var(--primitive-sky-300),
+    0 0 22px rgba(125, 211, 252, 0.45);
+
+  /* ---- Motion ---- */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-backdrop: 320ms;
+  --duration-card-fly: 480ms;
+}
