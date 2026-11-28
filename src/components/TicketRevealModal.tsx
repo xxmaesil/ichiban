@@ -117,6 +117,7 @@ export function TicketRevealModal({
   const [isEntering, setIsEntering] = useState(true);
   const [progress, setProgress] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [hasStartedDrag, setHasStartedDrag] = useState(false);
   const [isRevealed, setIsRevealed] = useState(false);
 
   const prize = getPrizePresentation(ticket.grade);
@@ -170,6 +171,9 @@ export function TicketRevealModal({
       0,
       Math.min(1, startProgressRef.current + deltaX / (width * 0.88))
     );
+    if (nextProgress > 0.02 && !hasStartedDrag) {
+      setHasStartedDrag(true);
+    }
     setProgress(nextProgress);
 
     if (nextProgress >= 0.96) {
@@ -200,15 +204,17 @@ export function TicketRevealModal({
       aria-label={`${ticket.id}번 쿠폰 오픈`}
       className="animate-kuji-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay-backdrop p-4 backdrop-blur-md"
     >
-      {/* 상단 우측 닫기 버튼 */}
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="닫기"
-        className="fixed right-5 top-5 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-board-surface-elevated/90 text-text-secondary transition-colors hover:text-text-primary"
-      >
-        <X className="h-5 w-5" />
-      </button>
+      {/* 상단 우측 닫기 버튼 (드래그 인터랙션 시작 전까지만 뒤로가기 허용) */}
+      {!hasStartedDrag && !isRevealed && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="닫기"
+          className="fixed right-5 top-5 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-board-surface-elevated/90 text-text-secondary transition-colors hover:text-text-primary"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      )}
 
       <div className="relative flex w-full max-w-[440px] flex-col items-center">
         {/* 상단 안내 문구 */}
