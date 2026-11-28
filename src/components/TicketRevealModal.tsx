@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowRight, Sparkles, X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
+import ichibanLogo from '../assets/ichiban-logo.png';
+import { TEAR_CLIP_POLYGON, TEAR_SVG_POINTS } from '../constants/ticketShape';
 import type { DrawableTicket, PrizeGrade } from '../types/kuji';
 
 interface TicketRevealModalProps {
@@ -10,11 +12,6 @@ interface TicketRevealModalProps {
 }
 
 const REVEAL_THRESHOLD = 0.62;
-
-/** 실제 제일복권 절취 모양 (좌측 좁은 손잡이 → 사선 확장 → 중앙 사각 창) */
-const TEAR_CLIP_POLYGON =
-  'polygon(0% 28%, 13% 28%, 24% 0%, 100% 0%, 100% 100%, 24% 100%, 13% 72%, 0% 72%)';
-const TEAR_SVG_POINTS = '0,28 13,28 24,0 100,0 100,100 24,100 13,72 0,72';
 
 const BURST_PARTICLES_A = [
   { x: '-140px', y: '-95px', size: 10, color: 'bg-prize-a' },
@@ -38,18 +35,23 @@ const BURST_PARTICLES_B = [
   { x: '0px', y: '-100px', size: 9, color: 'bg-prize-b-accent' },
 ];
 
+const SPARK_STARS_A = [
+  { top: '-12px', left: '-22px', size: 18, delay: '0ms' },
+  { top: '-18px', right: '-18px', size: 22, delay: '220ms' },
+  { bottom: '4px', left: '-26px', size: 15, delay: '460ms' },
+  { bottom: '-6px', right: '-24px', size: 20, delay: '140ms' },
+  { top: '28%', left: '-34px', size: 14, delay: '680ms' },
+  { top: '24%', right: '-32px', size: 16, delay: '380ms' },
+];
+
 function getPrizePresentation(grade: PrizeGrade) {
   switch (grade) {
     case 'A':
       return {
         grade,
-        label: '최고 당첨 · JACKPOT!',
-        headline: '대박! 최고 등급에 당첨되었습니다!',
         textClass:
           'text-text-inverse drop-shadow-[0_2px_10px_rgba(255,255,255,0.65)]',
         unitClass: 'text-text-inverse/80',
-        numberClass: 'text-text-inverse/70',
-        badgeClass: 'border-text-inverse/25 bg-text-inverse/15 text-text-inverse',
         cardShadowClass: 'shadow-prize-a animate-prize-a-card',
         innerBgClass:
           'bg-[radial-gradient(circle_at_50%_45%,#fff8c4_0%,#fde047_45%,#f59e0b_100%)]',
@@ -61,13 +63,9 @@ function getPrizePresentation(grade: PrizeGrade) {
     case 'B':
       return {
         grade,
-        label: '상위 당첨!',
-        headline: '축하합니다! 상위 등급 당첨!',
         textClass:
           'bg-gradient-to-b from-prize-b-accent to-prize-b bg-clip-text text-transparent drop-shadow-[0_0_16px_rgba(244,114,182,0.55)]',
         unitClass: 'text-text-secondary',
-        numberClass: 'text-text-muted',
-        badgeClass: 'border-prize-b/60 bg-prize-b/20 text-prize-b-accent',
         cardShadowClass: 'shadow-prize-b',
         innerBgClass:
           'bg-[radial-gradient(circle_at_50%_45%,rgba(244,114,182,0.28),rgba(30,32,40,0.98)_72%)]',
@@ -79,12 +77,8 @@ function getPrizePresentation(grade: PrizeGrade) {
     case 'C':
       return {
         grade,
-        label: '당첨 축하!',
-        headline: '좋은 결과네요! 당첨을 축하합니다.',
         textClass: 'text-prize-c drop-shadow-[0_0_12px_rgba(125,211,252,0.45)]',
         unitClass: 'text-text-secondary',
-        numberClass: 'text-text-muted',
-        badgeClass: 'border-prize-c/50 bg-prize-c/15 text-prize-c',
         cardShadowClass: 'shadow-prize-c',
         innerBgClass:
           'bg-[radial-gradient(circle_at_50%_45%,rgba(125,211,252,0.18),rgba(30,32,40,0.98)_72%)]',
@@ -96,12 +90,8 @@ function getPrizePresentation(grade: PrizeGrade) {
     case 'D':
       return {
         grade,
-        label: '당첨 결과',
-        headline: '다음 기회엔 더 높은 상을 노려보세요!',
         textClass: 'text-prize-d',
         unitClass: 'text-text-muted',
-        numberClass: 'text-text-muted/80',
-        badgeClass: 'border-ticket-opened-border/70 bg-ticket-opened text-text-muted',
         cardShadowClass: 'shadow-ticket-modal',
         innerBgClass: 'bg-ticket-opened-inner',
         textAnimClass: 'animate-prize-d-text',
@@ -131,7 +121,6 @@ export function TicketRevealModal({
 
   const prize = getPrizePresentation(ticket.grade);
 
-  // 클릭한 카드의 화면 좌표 -> 중앙 카드 좌표로 부드러운 FLIP 변수 계산
   useLayoutEffect(() => {
     const el = cardRef.current;
     if (!el) return;
@@ -222,40 +211,32 @@ export function TicketRevealModal({
       onClick={onClose}
       className="animate-kuji-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay-backdrop p-4 backdrop-blur-md"
     >
+      {/* 상단 우측 닫기 버튼 */}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="닫기"
+        className="fixed right-5 top-5 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-board-surface-elevated/90 text-text-secondary transition-colors hover:text-text-primary"
+      >
+        <X className="h-5 w-5" />
+      </button>
+
       <div
         onClick={(event) => event.stopPropagation()}
-        className="relative flex w-full max-w-[460px] flex-col items-center"
+        className="relative flex w-full max-w-[440px] flex-col items-center"
       >
-        {/* 상단 헤더 */}
-        <div className="animate-kuji-fade-up mb-5 flex w-full items-center justify-between border-b border-board-frame/50 pb-3">
-          <span className="text-base font-bold tracking-tight text-board-frame-highlight sm:text-lg">
-            {isRevealed ? '쿠폰이 오픈되었습니다' : '쿠폰을 오픈합니다'}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="닫기"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-board-surface-elevated text-text-secondary transition-colors hover:text-text-primary"
-          >
-            <X className="h-4 w-4" />
-          </button>
+        {/* 상단 안내 문구 */}
+        <div className="animate-kuji-fade-up mb-7 text-center">
+          <p className="text-lg font-extrabold tracking-tight text-board-frame-highlight sm:text-xl">
+            쿠폰을 오픈합니다.
+          </p>
+          <p className="mt-1.5 text-sm font-semibold text-text-primary sm:text-base">
+            화살표 부분을 오른쪽으로 밀어주세요.
+          </p>
         </div>
 
-        {/* 안내 문구 */}
-        <p className="animate-kuji-fade-up mb-7 min-h-[3.25rem] text-center text-base font-semibold leading-snug text-text-primary sm:text-lg">
-          {isRevealed ? (
-            prize.headline
-          ) : (
-            <>
-              화살표 부분을 <span className="text-highlight-yellow">오른쪽으로 밀어</span>
-              <br />
-              결과를 확인해주세요.
-            </>
-          )}
-        </p>
-
         {/* 인터랙티브 쿠지 카드 영역 */}
-        <div className="relative flex w-full max-w-[400px] items-center justify-center">
+        <div className="relative flex w-full items-center justify-center">
           {/* 등장 시 카드와 함께 오른쪽으로 감기며 퍼지는 회오리 이펙트 */}
           <div
             aria-hidden="true"
@@ -364,19 +345,21 @@ export function TicketRevealModal({
             </div>
           )}
 
-          {/* 외곽 오렌지 쿠지 프레임 (뜯겨도 좌측 상·하단 모서리와 외곽 보더가 그대로 남음) */}
+          {/* 외곽 쿠지 프레임 (뜯기면 보드의 열린 카드와 동일한 브론즈-오렌지 프레임으로 전환) */}
           <div
             ref={cardRef}
             style={flyVars ?? undefined}
             className={[
-              'kuji-ticket-surface relative aspect-[1.62/1] w-full select-none rounded-ticket-lg border-2 border-ticket-unopened-border p-3.5 transition-shadow duration-300 sm:p-4',
+              'relative aspect-[1.62/1] w-full select-none rounded-ticket-lg border-2 p-3.5 transition-all duration-300 sm:p-4',
               flyVars ? 'animate-kuji-card-glide' : 'opacity-0',
-              isRevealed ? prize.cardShadowClass : 'shadow-ticket-modal',
+              isRevealed
+                ? `kuji-ticket-opened-frame border-ticket-opened-shadow ${prize.cardShadowClass}`
+                : 'kuji-ticket-surface border-ticket-unopened-border shadow-ticket-modal',
             ].join(' ')}
           >
             {/* 절취 영역 래퍼 */}
             <div className="relative h-full w-full">
-              {/* 가운데 절취 창 (손잡이 → 사선 → 사각 형태로만 뜯겨 나감) */}
+              {/* 가운데 절취 창 */}
               <div
                 ref={innerWindowRef}
                 style={{ clipPath: TEAR_CLIP_POLYGON }}
@@ -393,13 +376,31 @@ export function TicketRevealModal({
                       : 'cursor-grab',
                 ].join(' ')}
               >
-                {/* 하단 레이어: 가운데 뜯긴 안쪽 당첨 결과 */}
+                {/* 하단 레이어: 가운데 뜯긴 안쪽 당첨 결과 (보드 열린 카드와 동일한 상·하단 절취 디테일) */}
                 <div
                   className={[
-                    'relative flex h-full w-full flex-col items-center justify-center overflow-hidden p-4 pl-10 transition-colors duration-300',
+                    'relative flex h-full w-full flex-col items-center justify-center overflow-hidden p-4 pl-8 transition-colors duration-300',
                     isRevealed ? prize.innerBgClass : 'bg-ticket-opened-inner',
                   ].join(' ')}
                 >
+                  {/* 뜯긴 후에만 보드 열린 카드와 동일한 상·하단 절취 디테일 표시 */}
+                  {isRevealed && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[10%] bg-[#2d3250]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-[10%] z-10 h-[9%] bg-ticket-unopened-accent/90"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[12%] bg-white/10"
+                      />
+                    </>
+                  )}
+
                   {/* A상/B상 광택 스윕 */}
                   {isRevealed && prize.showShine && (
                     <div
@@ -415,19 +416,40 @@ export function TicketRevealModal({
                         prize.textAnimClass,
                       ].join(' ')}
                     >
-                      <span
-                        className={[
-                          'mb-1.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-wide',
-                          prize.badgeClass,
-                        ].join(' ')}
-                      >
-                        {prize.grade === 'A' && <Sparkles className="h-3 w-3" />}
-                        {prize.label}
-                      </span>
+                      {/* A상 전용 글로우 후광 + 4각 스파크 이펙트 */}
+                      {prize.grade === 'A' && (
+                        <>
+                          <div
+                            aria-hidden="true"
+                            className="animate-prize-a-glow pointer-events-none absolute -inset-8 -z-10 rounded-full bg-[radial-gradient(circle,rgba(255,253,220,0.85)_0%,rgba(251,191,36,0.45)_45%,transparent_72%)] blur-md"
+                          />
+                          {SPARK_STARS_A.map((spark, index) => (
+                            <svg
+                              key={index}
+                              aria-hidden="true"
+                              viewBox="0 0 24 24"
+                              style={{
+                                top: spark.top,
+                                bottom: spark.bottom,
+                                left: spark.left,
+                                right: spark.right,
+                                width: `${spark.size}px`,
+                                height: `${spark.size}px`,
+                                animationDelay: spark.delay,
+                              }}
+                              className="animate-prize-a-spark pointer-events-none absolute text-white drop-shadow-[0_0_8px_rgba(255,244,105,0.95)]"
+                              fill="currentColor"
+                            >
+                              <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z" />
+                            </svg>
+                          ))}
+                        </>
+                      )}
+
                       <div className="flex items-baseline gap-1">
                         <span
                           className={[
-                            'text-5xl font-black tracking-tight sm:text-6xl',
+                            'text-6xl font-black tracking-tight sm:text-7xl',
                             prize.textClass,
                           ].join(' ')}
                         >
@@ -435,21 +457,13 @@ export function TicketRevealModal({
                         </span>
                         <span
                           className={[
-                            'text-xl font-bold sm:text-2xl',
+                            'text-2xl font-bold sm:text-3xl',
                             prize.unitClass,
                           ].join(' ')}
                         >
                           상
                         </span>
                       </div>
-                      <span
-                        className={[
-                          'mt-2 text-[11px] font-medium',
-                          prize.numberClass,
-                        ].join(' ')}
-                      >
-                        No. {String(ticket.id).padStart(2, '0')}
-                      </span>
                     </div>
                   )}
                 </div>
@@ -464,21 +478,23 @@ export function TicketRevealModal({
                   }}
                   className="kuji-ticket-surface absolute inset-0 flex items-center justify-center p-3"
                 >
-                  {/* 좌측 절취 화살표 손잡이 (점선 목 부분에 밀착) */}
-                  <div className="absolute left-0 top-[28%] bottom-[28%] flex w-[13.5%] items-center justify-center rounded-r-full bg-ticket-unopened-accent shadow-md">
+                  {/* 좌측 반원 절취 화살표 손잡이 */}
+                  <div className="absolute left-0 top-[28%] bottom-[28%] flex w-[14%] items-center justify-center rounded-r-full bg-ticket-unopened-accent shadow-md">
                     <ArrowRight className="animate-arrow-nudge h-5 w-5 stroke-[2.75] text-ticket-arrow sm:h-6 sm:w-6" />
                   </div>
 
-                  {/* 중앙 타이틀 & 바코드 장식 */}
-                  <div className="pointer-events-none flex flex-col items-center pl-10 text-center">
-                    <span className="rounded-sm bg-text-inverse px-2 py-0.5 text-[11px] font-black tracking-tight text-ticket-unopened-accent">
-                      一番くじ
-                    </span>
-                    <p className="mt-2 text-xs font-bold text-ticket-unopened-accent sm:text-sm">
-                      제일복권 추첨 쿠폰
+                  {/* 중앙 로고 & 바코드 */}
+                  <div className="pointer-events-none flex flex-col items-center pl-8 text-center">
+                    <img
+                      src={ichibanLogo}
+                      alt="一番くじ"
+                      draggable={false}
+                      className="h-11 w-auto object-contain drop-shadow-xs sm:h-12"
+                    />
+                    <p className="mt-1.5 text-xl font-black tracking-tight text-ticket-unopened-accent drop-shadow-xs sm:text-2xl">
+                      주현쿠지
                     </p>
-                    {/* 바코드 그래픽 */}
-                    <div className="mt-2.5 flex h-8 items-stretch gap-[2px] rounded-xs bg-ticket-unopened-accent px-2.5 py-1.5">
+                    <div className="mt-2 flex h-8 items-stretch gap-[2px] rounded-xs bg-ticket-unopened-accent px-2.5 py-1.5">
                       {[3, 1, 2, 1, 3, 2, 1, 1, 3, 2, 1, 3, 1, 2, 2, 1, 3].map(
                         (barWidth, index) => (
                           <span
@@ -492,7 +508,7 @@ export function TicketRevealModal({
                   </div>
                 </div>
 
-                {/* 뜯어지는 경계면(종이 뒷면 접힘 효과 — 손잡이→사선→사각 형태에 맞춰 자동 클리핑) */}
+                {/* 뜯어지는 경계면(종이 뒷면 접힘 효과) */}
                 {foldWidthPx > 0 && (
                   <div
                     aria-hidden="true"
@@ -508,34 +524,29 @@ export function TicketRevealModal({
                 )}
               </div>
 
-              {/* 커스텀 형태 점선 절취선 SVG 오버레이 */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-              >
-                <polygon
-                  points={TEAR_SVG_POINTS}
-                  fill="none"
-                  stroke="var(--color-ticket-unopened-accent)"
-                  strokeOpacity={isRevealed ? 0.95 : 0.85}
-                  strokeWidth="2"
-                  strokeDasharray="6 4"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
+              {/* 커스텀 형태 점선 절취선 SVG 오버레이 (개봉 전 표시) */}
+              {!isRevealed && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                >
+                  <polygon
+                    points={TEAR_SVG_POINTS}
+                    fill="none"
+                    stroke="var(--color-ticket-unopened-accent)"
+                    strokeOpacity="0.85"
+                    strokeWidth="2"
+                    strokeDasharray="6 4"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+              )}
             </div>
           </div>
         </div>
-
-        {/* 하단 상태 힌트 (버튼 없음) */}
-        <p className="animate-kuji-fade-up mt-6 text-xs font-medium text-text-muted">
-          {isRevealed
-            ? '잠시 후 당첨 상품 화면으로 이동합니다...'
-            : `티켓 #${String(ticket.id).padStart(2, '0')} · 가운데 부분을 오른쪽으로 끝까지 뜯어주세요`}
-        </p>
       </div>
     </div>
   );

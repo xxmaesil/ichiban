@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import Confetti from 'react-confetti';
 import { Award, Gift, Trophy, X } from 'lucide-react';
 import type { DrawableTicket, PrizeGrade, PrizeInfo } from '../types/kuji';
@@ -16,6 +16,22 @@ const CONFETTI_GRAVITY = 0.65;
 const CONFETTI_LEFT_VELOCITY_X = { min: 4, max: 24 };
 const CONFETTI_RIGHT_VELOCITY_X = { min: -24, max: -4 };
 const CONFETTI_VELOCITY_Y = { min: -44, max: -24 };
+
+const RESULT_SPARKS_A = [
+  { top: '-14px', left: '-18px', size: 22, delay: '0ms' },
+  { top: '-20px', right: '-16px', size: 26, delay: '260ms' },
+  { bottom: '6px', left: '-24px', size: 18, delay: '520ms' },
+  { bottom: '-8px', right: '-22px', size: 22, delay: '160ms' },
+];
+
+const RESULT_PARTICLES_A = [
+  { x: '-115px', y: '-55px', size: 9, color: 'bg-prize-a' },
+  { x: '120px', y: '-50px', size: 10, color: 'bg-prize-a-light' },
+  { x: '-140px', y: '18px', size: 8, color: 'bg-highlight-glow' },
+  { x: '140px', y: '22px', size: 8, color: 'bg-prize-a' },
+  { x: '-80px', y: '62px', size: 9, color: 'bg-prize-a-light' },
+  { x: '85px', y: '60px', size: 9, color: 'bg-highlight-glow' },
+];
 
 function getResultTheme(grade: PrizeGrade) {
   switch (grade) {
@@ -281,27 +297,76 @@ export function PrizeResultModal({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex flex-col items-center gap-3 px-6">
-                <PrizeIcon className={`h-24 w-24 sm:h-28 sm:w-28 ${theme.iconColor}`} />
-                <span className="text-xs font-medium text-text-muted">
-                  {ticket.grade}상 상품 이미지
-                </span>
-              </div>
+              <PrizeIcon className={`h-24 w-24 sm:h-28 sm:w-28 ${theme.iconColor}`} />
             )}
           </div>
 
-          {/* 상품명 */}
-          <h2 className="mt-8 text-3xl font-black tracking-tight text-text-primary sm:text-4xl">
-            {prize.name}
-          </h2>
-          <p className="mt-2.5 text-base font-medium text-text-secondary sm:text-lg">
-            {prize.subtitle}
-          </p>
-        </div>
+          {/* 상품명 (A·B상 스케일 팝 + 줌인, A상 전용 글로우·파티클·스파크) */}
+          <div className="relative mt-8 flex flex-col items-center">
+            {ticket.grade === 'A' && (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="animate-prize-a-glow pointer-events-none absolute -inset-x-12 -inset-y-6 -z-10 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.45)_0%,rgba(251,191,36,0.12)_50%,transparent_72%)] blur-xl"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                >
+                  {RESULT_PARTICLES_A.map((particle, index) => (
+                    <span
+                      key={index}
+                      style={
+                        {
+                          width: `${particle.size}px`,
+                          height: `${particle.size}px`,
+                          '--burst-x': particle.x,
+                          '--burst-y': particle.y,
+                        } as CSSProperties
+                      }
+                      className={`animate-prize-burst absolute rounded-full ${particle.color}`}
+                    />
+                  ))}
+                </div>
+                {RESULT_SPARKS_A.map((spark, index) => (
+                  <svg
+                    key={index}
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    style={{
+                      top: spark.top,
+                      bottom: spark.bottom,
+                      left: spark.left,
+                      right: spark.right,
+                      width: `${spark.size}px`,
+                      height: `${spark.size}px`,
+                      animationDelay: spark.delay,
+                    }}
+                    className="animate-prize-a-spark pointer-events-none absolute text-prize-a-light drop-shadow-[0_0_10px_rgba(253,224,71,0.95)]"
+                    fill="currentColor"
+                  >
+                    <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z" />
+                  </svg>
+                ))}
+              </>
+            )}
 
-        <p className="mt-10 text-sm font-medium text-text-muted/80">
-          화면을 터치하면 보드로 돌아갑니다
-        </p>
+            <h2
+              className={[
+                'text-3xl font-black tracking-tight sm:text-4xl',
+                ticket.grade === 'A'
+                  ? 'bg-gradient-to-b from-prize-a-light via-prize-a to-ticket-unopened bg-clip-text text-transparent'
+                  : 'text-text-primary',
+                theme.animClass,
+              ].join(' ')}
+            >
+              {prize.name}
+            </h2>
+            <p className="mt-2.5 text-base font-medium text-text-secondary sm:text-lg">
+              {prize.subtitle}
+            </p>
+          </div>
+        </div>
       </main>
     </div>
   );
