@@ -362,23 +362,23 @@ export function TicketRevealModal({
                       : 'cursor-grab',
                 ].join(' ')}
               >
-                {/* 하단 레이어: 가운데 뜯긴 안쪽 당첨 결과 (보드 열린 카드와 동일한 상·하단 절취 디테일) */}
+                {/* 하단 레이어: 가운데 뜯긴 안쪽 당첨 결과 (isolate + z-0으로 항상 앞면 커버 아래에 위치) */}
                 <div
                   className={[
-                    'relative flex h-full w-full flex-col items-center justify-center overflow-hidden p-4 pl-8 transition-colors duration-300',
+                    'relative isolate z-0 flex h-full w-full flex-col items-center justify-center overflow-hidden p-4 pl-8 transition-colors duration-300',
                     isRevealed ? prize.innerBgClass : 'bg-ticket-opened-inner',
                   ].join(' ')}
                 >
-                  {/* 뜯긴 후에만 보드 열린 카드와 동일한 상·하단 절취 디테일 표시 */}
-                  {isRevealed && (
+                  {/* 드래그 진행도에 따라 열린 영역만큼 상·하단 뜯긴 프레임과 결과가 실시간 노출 */}
+                  {(progress > 0 || isRevealed) && (
                     <>
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[10%] bg-[#2d3250]"
+                        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[11%] bg-[#2d3e9e]"
                       />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 top-[10%] z-10 h-[9%] bg-ticket-unopened-accent/90"
+                        className="pointer-events-none absolute inset-x-0 top-[11%] z-10 h-[10%] bg-ticket-unopened-accent/95"
                       />
                       <span
                         aria-hidden="true"
@@ -395,15 +395,16 @@ export function TicketRevealModal({
                     />
                   )}
 
-                  {isRevealed && (
+                  {/* 드래그로 열린 영역만큼 부분공개, 완전히 뜯기면 등급별 강조 애니메이션 재생 */}
+                  {(progress > 0 || isRevealed) && (
                     <div
                       className={[
                         'relative z-10 flex flex-col items-center',
-                        prize.textAnimClass,
+                        isRevealed ? prize.textAnimClass : '',
                       ].join(' ')}
                     >
-                      {/* A상 전용 글로우 후광 + 4각 스파크 이펙트 */}
-                      {prize.grade === 'A' && (
+                      {/* A상 전용 글로우 후광 + 4각 스파크 이펙트 (완전 개봉 시) */}
+                      {isRevealed && prize.grade === 'A' && (
                         <>
                           <div
                             aria-hidden="true"
@@ -436,7 +437,7 @@ export function TicketRevealModal({
                         <span
                           className={[
                             'text-6xl font-black tracking-tight sm:text-7xl',
-                            prize.textClass,
+                            isRevealed ? prize.textClass : 'text-text-secondary',
                           ].join(' ')}
                         >
                           {ticket.grade}
@@ -444,7 +445,7 @@ export function TicketRevealModal({
                         <span
                           className={[
                             'text-2xl font-bold sm:text-3xl',
-                            prize.unitClass,
+                            isRevealed ? prize.unitClass : 'text-text-muted',
                           ].join(' ')}
                         >
                           상
@@ -454,7 +455,7 @@ export function TicketRevealModal({
                   )}
                 </div>
 
-                {/* 상단 레이어: 실제로 뜯어지는 가운데 오렌지 종이 커버 */}
+                {/* 상단 레이어: 실제로 뜯어지는 가운데 오렌지 종이 커버 (z-20으로 미개봉 영역 완전 차폐) */}
                 <div
                   style={{
                     clipPath: `inset(0 0 0 ${peelPercent}%)`,
@@ -462,7 +463,7 @@ export function TicketRevealModal({
                       ? 'none'
                       : 'clip-path 260ms var(--ease-snappy)',
                   }}
-                  className="kuji-ticket-surface absolute inset-0 flex items-center justify-center p-3"
+                  className="kuji-ticket-surface absolute inset-0 z-20 flex items-center justify-center p-3"
                 >
                   {/* 좌측 반원 절취 화살표 손잡이 */}
                   <div className="absolute left-0 top-[28%] bottom-[28%] flex w-[14%] items-center justify-center rounded-r-full bg-ticket-unopened-accent shadow-md">
@@ -505,17 +506,49 @@ export function TicketRevealModal({
                         ? 'none'
                         : 'left 260ms var(--ease-snappy), width 260ms var(--ease-snappy)',
                     }}
-                    className="pointer-events-none absolute inset-y-0 bg-gradient-to-r from-ticket-peel-back/40 via-ticket-peel-back to-ticket-unopened-accent shadow-[-8px_0_16px_rgba(0,0,0,0.45)]"
+                    className="pointer-events-none absolute inset-y-0 z-30 bg-gradient-to-r from-ticket-peel-back/40 via-ticket-peel-back to-ticket-unopened-accent shadow-[-8px_0_16px_rgba(0,0,0,0.45)]"
                   />
                 )}
               </div>
 
-              {/* 커스텀 형태 점선 절취선 SVG 오버레이 (개봉 전 표시) */}
+              {/* 열린 영역(좌측)의 깔끔한 실선 테두리 */}
+              {progress > 0 && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  style={{
+                    clipPath: `inset(0 ${100 - peelPercent}% 0 0)`,
+                    transition: isDragging
+                      ? 'none'
+                      : 'clip-path 260ms var(--ease-snappy)',
+                  }}
+                  className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                >
+                  <polygon
+                    points={TEAR_SVG_POINTS}
+                    fill="none"
+                    stroke="var(--color-ticket-unopened-accent)"
+                    strokeOpacity="0.92"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+              )}
+
+              {/* 아직 안 뜯긴 영역(우측)의 점선 절취선 SVG 오버레이 */}
               {!isRevealed && (
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
+                  style={{
+                    clipPath: `inset(0 0 0 ${peelPercent}%)`,
+                    transition: isDragging
+                      ? 'none'
+                      : 'clip-path 260ms var(--ease-snappy)',
+                  }}
                   className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
                 >
                   <polygon

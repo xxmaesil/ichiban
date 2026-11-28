@@ -7,15 +7,59 @@ interface PrizeResultModalProps {
   ticket: DrawableTicket;
   prize: PrizeInfo;
   confettiCount: number;
+  confettiLayers: number;
   onClose: () => void;
 }
 
 const CONFETTI_EMIT_MS = 1200;
 const CONFETTI_FADE_MS = 2300;
 const CONFETTI_GRAVITY = 0.65;
-const CONFETTI_LEFT_VELOCITY_X = { min: 4, max: 24 };
-const CONFETTI_RIGHT_VELOCITY_X = { min: -24, max: -4 };
 const CONFETTI_VELOCITY_Y = { min: -44, max: -24 };
+
+const CONFETTI_D_GRAVITY = 0.16;
+const CONFETTI_D_VELOCITY_X = { min: -3, max: 3 };
+const CONFETTI_D_VELOCITY_Y = { min: 2, max: 7 };
+
+function buildConfettiCannons(
+  layers: number,
+  width: number,
+  height: number
+): Array<{
+  source: { x: number; y: number; w: number; h: number };
+  velocityX: { min: number; max: number };
+}> {
+  const safeLayers = Math.max(1, Math.min(5, Math.floor(layers || 1)));
+
+  if (safeLayers === 1) {
+    return [
+      {
+        source: { x: width * 0.25, y: height, w: width * 0.5, h: 0 },
+        velocityX: { min: -16, max: 16 },
+      },
+    ];
+  }
+
+  const slotWidth = width * 0.22;
+  return Array.from({ length: safeLayers }, (_, index) => {
+    const ratio = index / (safeLayers - 1);
+    const velocityX =
+      ratio < 0.45
+        ? { min: 4, max: 24 }
+        : ratio > 0.55
+          ? { min: -24, max: -4 }
+          : { min: -14, max: 14 };
+
+    return {
+      source: {
+        x: ratio * (width - slotWidth),
+        y: height,
+        w: slotWidth,
+        h: 0,
+      },
+      velocityX,
+    };
+  });
+}
 
 const RESULT_SPARKS_A = [
   { top: '-14px', left: '-18px', size: 22, delay: '0ms' },
@@ -45,7 +89,7 @@ function getResultTheme(grade: PrizeGrade) {
         bannerTextClass: 'text-text-inverse',
         screenBg:
           'bg-board-backdrop bg-[radial-gradient(circle_at_50%_45%,rgba(251,191,36,0.24),transparent_65%)]',
-        imageFrameClass: 'border-prize-a/60 shadow-prize-a',
+        imageGlowClass: 'drop-shadow-[0_0_28px_rgba(251,191,36,0.45)]',
         iconColor: 'text-prize-a-light',
         animClass: 'animate-prize-a-text',
         showShine: true,
@@ -62,7 +106,7 @@ function getResultTheme(grade: PrizeGrade) {
         bannerTextClass: 'text-text-inverse',
         screenBg:
           'bg-board-backdrop bg-[radial-gradient(circle_at_50%_45%,rgba(226,232,240,0.18),transparent_65%)]',
-        imageFrameClass: 'border-prize-b/55 shadow-[0_0_32px_rgba(226,232,240,0.3)]',
+        imageGlowClass: 'drop-shadow-[0_0_24px_rgba(226,232,240,0.32)]',
         iconColor: 'text-prize-b-accent',
         animClass: 'animate-prize-b-text',
         showShine: true,
@@ -79,7 +123,7 @@ function getResultTheme(grade: PrizeGrade) {
         bannerTextClass: 'text-text-inverse',
         screenBg:
           'bg-board-backdrop bg-[radial-gradient(circle_at_50%_45%,rgba(214,140,89,0.18),transparent_65%)]',
-        imageFrameClass: 'border-prize-c/55 shadow-[0_0_26px_rgba(214,140,89,0.28)]',
+        imageGlowClass: 'drop-shadow-[0_0_22px_rgba(214,140,89,0.3)]',
         iconColor: 'text-prize-c-light',
         animClass: 'animate-prize-c-text',
         showShine: false,
@@ -94,7 +138,7 @@ function getResultTheme(grade: PrizeGrade) {
         bannerText: '축하합니다!',
         bannerTextClass: 'text-text-inverse',
         screenBg: 'bg-board-backdrop',
-        imageFrameClass: 'border-white/15 shadow-ticket-modal',
+        imageGlowClass: 'drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]',
         iconColor: 'text-prize-d',
         animClass: 'animate-prize-d-text',
         showShine: false,
@@ -108,6 +152,7 @@ export function PrizeResultModal({
   ticket,
   prize,
   confettiCount,
+  confettiLayers,
   onClose,
 }: PrizeResultModalProps) {
   const [viewport, setViewport] = useState(() => ({
@@ -119,7 +164,13 @@ export function PrizeResultModal({
 
   const theme = getResultTheme(ticket.grade);
   const PrizeIcon = theme.Icon;
-  const perCannonPieces = Math.round(Math.max(0, confettiCount) / 2);
+  const cannons = buildConfettiCannons(
+    confettiLayers,
+    viewport.width,
+    viewport.height
+  );
+  const perCannonPieces =
+    confettiCount > 0 ? Math.max(1, Math.round(confettiCount / cannons.length)) : 0;
 
   useEffect(() => {
     const emitTimer = window.setTimeout(() => {
@@ -162,51 +213,49 @@ export function PrizeResultModal({
         theme.screenBg,
       ].join(' ')}
     >
-      {/* 등급별 좌·우 2중 폭죽 효과 — 설정된 갯수가 0보다 클 때만 발사 */}
-      {perCannonPieces > 0 && (
-        <>
-          <Confetti
-            width={viewport.width}
-            height={viewport.height}
-            numberOfPieces={isEmitting ? perCannonPieces : 0}
-            colors={theme.confettiColors}
-            gravity={CONFETTI_GRAVITY}
-            initialVelocityX={CONFETTI_LEFT_VELOCITY_X}
-            initialVelocityY={CONFETTI_VELOCITY_Y}
-            confettiSource={{
-              x: 0,
-              y: viewport.height,
-              w: viewport.width * 0.25,
-              h: 0,
-            }}
-            recycle={isEmitting}
-            className={[
-              'pointer-events-none !fixed inset-0 z-20 transition-opacity duration-500',
-              isFadingOut ? 'opacity-0' : 'opacity-100',
-            ].join(' ')}
-          />
-          <Confetti
-            width={viewport.width}
-            height={viewport.height}
-            numberOfPieces={isEmitting ? perCannonPieces : 0}
-            colors={theme.confettiColors}
-            gravity={CONFETTI_GRAVITY}
-            initialVelocityX={CONFETTI_RIGHT_VELOCITY_X}
-            initialVelocityY={CONFETTI_VELOCITY_Y}
-            confettiSource={{
-              x: viewport.width * 0.75,
-              y: viewport.height,
-              w: viewport.width * 0.25,
-              h: 0,
-            }}
-            recycle={isEmitting}
-            className={[
-              'pointer-events-none !fixed inset-0 z-20 transition-opacity duration-500',
-              isFadingOut ? 'opacity-0' : 'opacity-100',
-            ].join(' ')}
-          />
-        </>
-      )}
+      {/* A~C상: 아래에서 위로 N중 발사 / D상: 위에서 아래로 잔잔하게 낙하 */}
+      {ticket.grade === 'D'
+        ? confettiCount > 0 && (
+            <Confetti
+              width={viewport.width}
+              height={viewport.height}
+              numberOfPieces={isEmitting ? confettiCount : 0}
+              colors={theme.confettiColors}
+              gravity={CONFETTI_D_GRAVITY}
+              initialVelocityX={CONFETTI_D_VELOCITY_X}
+              initialVelocityY={CONFETTI_D_VELOCITY_Y}
+              confettiSource={{
+                x: 0,
+                y: 0,
+                w: viewport.width,
+                h: 0,
+              }}
+              recycle={isEmitting}
+              className={[
+                'pointer-events-none !fixed inset-0 z-20 transition-opacity duration-500',
+                isFadingOut ? 'opacity-0' : 'opacity-100',
+              ].join(' ')}
+            />
+          )
+        : perCannonPieces > 0 &&
+          cannons.map((cannon, index) => (
+            <Confetti
+              key={index}
+              width={viewport.width}
+              height={viewport.height}
+              numberOfPieces={isEmitting ? perCannonPieces : 0}
+              colors={theme.confettiColors}
+              gravity={CONFETTI_GRAVITY}
+              initialVelocityX={cannon.velocityX}
+              initialVelocityY={CONFETTI_VELOCITY_Y}
+              confettiSource={cannon.source}
+              recycle={isEmitting}
+              className={[
+                'pointer-events-none !fixed inset-0 z-20 transition-opacity duration-500',
+                isFadingOut ? 'opacity-0' : 'opacity-100',
+              ].join(' ')}
+            />
+          ))}
 
       {/* 상단 우측 수동 닫기 X 버튼 */}
       <button
@@ -276,28 +325,26 @@ export function PrizeResultModal({
       </header>
 
       {/* 가운데 섹션: 상품 이미지 + 상품명 */}
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+      <main className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 py-8 text-center">
         <div
           className={[
-            'flex w-full max-w-[520px] flex-col items-center',
+            'flex max-h-full w-full max-w-[520px] flex-col items-center',
             theme.animClass,
           ].join(' ')}
         >
-          {/* 상품 이미지 영역 */}
-          <div
-            className={[
-              'relative flex aspect-square w-64 items-center justify-center overflow-hidden rounded-3xl border-2 bg-board-surface/80 sm:w-80',
-              theme.imageFrameClass,
-            ].join(' ')}
-          >
+          {/* 상품 이미지 영역 (보더 없이 고정 프레임 내 비율 유지 맞춤 · 오버플로우 방지) */}
+          <div className="relative flex h-60 w-60 max-h-[42dvh] max-w-[72vw] shrink-0 items-center justify-center overflow-hidden sm:h-80 sm:w-80">
             {prize.imageUrl ? (
               <img
                 src={prize.imageUrl}
                 alt={prize.name}
-                className="h-full w-full object-cover"
+                decoding="async"
+                className={`max-h-full max-w-full object-contain ${theme.imageGlowClass}`}
               />
             ) : (
-              <PrizeIcon className={`h-24 w-24 sm:h-28 sm:w-28 ${theme.iconColor}`} />
+              <PrizeIcon
+                className={`h-24 w-24 sm:h-28 sm:w-28 ${theme.iconColor} ${theme.imageGlowClass}`}
+              />
             )}
           </div>
 

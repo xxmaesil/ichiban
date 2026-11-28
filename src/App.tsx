@@ -14,7 +14,14 @@ import {
   loadSavedTickets,
   saveTickets,
 } from './data/initialBoard';
-import type { AdminConfig, DrawableTicket, PrizeGrade, Ticket, TicketGrade } from './types/kuji';
+import type {
+  AdminConfig,
+  DrawableTicket,
+  PrizeGrade,
+  PrizeInfo,
+  Ticket,
+  TicketGrade,
+} from './types/kuji';
 
 interface ActiveTicketState {
   ticket: DrawableTicket;
@@ -27,6 +34,18 @@ function isPrizeGrade(grade: TicketGrade): grade is PrizeGrade {
   return grade === 'A' || grade === 'B' || grade === 'C' || grade === 'D';
 }
 
+function resolvePrizeForTicket(
+  ticket: DrawableTicket,
+  prizesByGrade: Record<PrizeGrade, PrizeInfo[]>
+): PrizeInfo {
+  const list = prizesByGrade[ticket.grade];
+  if (ticket.prizeId) {
+    const matched = list.find((item) => item.id === ticket.prizeId);
+    if (matched) return matched;
+  }
+  return list[ticket.id % list.length] ?? list[0];
+}
+
 export function App() {
   const [adminConfig, setAdminConfig] = useState<AdminConfig>(() => loadAdminConfig());
   const [tickets, setTickets] = useState<Ticket[]>(() => {
@@ -35,7 +54,8 @@ export function App() {
     const initial = loadAdminConfig();
     return createInitialTickets(
       countsToDistribution(initial.counts),
-      initial.totalTickets
+      initial.totalTickets,
+      initial.prizes
     );
   });
   const [active, setActive] = useState<ActiveTicketState | null>(null);
@@ -105,12 +125,13 @@ export function App() {
 
   const handleResetBoard = (
     counts: Record<PrizeGrade, number>,
-    totalTickets: number
+    totalTickets: number,
+    prizes: Record<PrizeGrade, PrizeInfo[]> = adminConfig.prizes
   ) => {
     clearTransitionTimer();
     setActive(null);
     setResultTicket(null);
-    setTickets(createInitialTickets(countsToDistribution(counts), totalTickets));
+    setTickets(createInitialTickets(countsToDistribution(counts), totalTickets, prizes));
   };
 
   const handleSaveAdminConfig = (
@@ -120,7 +141,7 @@ export function App() {
     setAdminConfig(nextConfig);
     saveAdminConfig(nextConfig);
     if (shouldResetBoard) {
-      handleResetBoard(nextConfig.counts, nextConfig.totalTickets);
+      handleResetBoard(nextConfig.counts, nextConfig.totalTickets, nextConfig.prizes);
     }
   };
 
@@ -173,8 +194,9 @@ export function App() {
       {resultTicket && (
         <PrizeResultModal
           ticket={resultTicket}
-          prize={adminConfig.prizes[resultTicket.grade]}
+          prize={resolvePrizeForTicket(resultTicket, adminConfig.prizes)}
           confettiCount={adminConfig.confettiCounts[resultTicket.grade]}
+          confettiLayers={adminConfig.confettiLayers[resultTicket.grade]}
           onClose={handleCloseResultModal}
         />
       )}
