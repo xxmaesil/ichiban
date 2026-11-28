@@ -8,6 +8,7 @@ import type {
 
 export const PRIZE_GRADES: PrizeGrade[] = ['A', 'B', 'C', 'D'];
 
+/** 배포가 바뀌어도 동일 origin에서 유지되는 고정 스토리지 키 (키 이름 변경 금지) */
 const STORAGE_KEY = 'ichiban-admin-config-v1';
 
 function clonePrizeLists(
@@ -61,6 +62,17 @@ export function getTotalCount(counts: Record<PrizeGrade, number>): number {
   );
 }
 
+function parseSafeNumber(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  const num = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.floor(num)));
+}
+
 /** 기존 단일 PrizeInfo 저장 형식과 신규 PrizeInfo[] 형식 모두 안전하게 정규화 */
 function normalizeGradePrizes(grade: PrizeGrade, raw: unknown): PrizeInfo[] {
   const fallback = PRIZE_CATALOG[grade].map((item) => ({ ...item }));
@@ -79,7 +91,7 @@ function normalizeGradePrizes(grade: PrizeGrade, raw: unknown): PrizeInfo[] {
           : `${grade.toLowerCase()}-${index + 1}`,
       grade,
       name:
-        typeof item.name === 'string' && item.name.length > 0
+        typeof item.name === 'string' && item.name.trim().length > 0
           ? item.name
           : fallback[0].name,
       subtitle: typeof item.subtitle === 'string' ? item.subtitle : '',
@@ -97,24 +109,32 @@ export function loadAdminConfig(): AdminConfig {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_ADMIN_CONFIG;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const rawCounts = (parsed.counts ?? {}) as Partial<Record<PrizeGrade, number>>;
+    const rawCounts = (parsed.counts ?? {}) as Partial<Record<PrizeGrade, unknown>>;
     const rawPrizes = (parsed.prizes ?? {}) as Partial<Record<PrizeGrade, unknown>>;
     const rawConfetti = (parsed.confettiCounts ?? {}) as Partial<
-      Record<PrizeGrade, number>
+      Record<PrizeGrade, unknown>
     >;
     const rawLayers = (parsed.confettiLayers ?? {}) as Partial<
-      Record<PrizeGrade, number>
+      Record<PrizeGrade, unknown>
     >;
 
     const counts: Record<PrizeGrade, number> = {
-      ...DEFAULT_ADMIN_CONFIG.counts,
-      ...rawCounts,
+      A: parseSafeNumber(rawCounts.A, DEFAULT_ADMIN_CONFIG.counts.A, 0, 300),
+      B: parseSafeNumber(rawCounts.B, DEFAULT_ADMIN_CONFIG.counts.B, 0, 300),
+      C: parseSafeNumber(rawCounts.C, DEFAULT_ADMIN_CONFIG.counts.C, 0, 300),
+      D: parseSafeNumber(rawCounts.D, DEFAULT_ADMIN_CONFIG.counts.D, 0, 300),
     };
     const sumCounts = getTotalCount(counts);
-    const totalTickets =
-      typeof parsed.totalTickets === 'number' && parsed.totalTickets >= sumCounts
-        ? Math.floor(parsed.totalTickets)
+    const hasCustomCounts = Boolean(parsed.counts);
+
+    // 이전 버전에 totalTickets 필드가 없었다면 기존 counts 합계를 그대로 유지
+    const fallbackTotal =
+      hasCustomCounts && sumCounts > 0
+        ? sumCounts
         : Math.max(DEFAULT_ADMIN_CONFIG.totalTickets, sumCounts);
+
+    const parsedTotal = parseSafeNumber(parsed.totalTickets, fallbackTotal, 1, 300);
+    const totalTickets = Math.max(parsedTotal, sumCounts);
 
     return {
       password:
@@ -130,12 +150,16 @@ export function loadAdminConfig(): AdminConfig {
         D: normalizeGradePrizes('D', rawPrizes.D),
       },
       confettiCounts: {
-        ...DEFAULT_ADMIN_CONFIG.confettiCounts,
-        ...rawConfetti,
+        A: parseSafeNumber(rawConfetti.A, DEFAULT_ADMIN_CONFIG.confettiCounts.A, 0, 2000),
+        B: parseSafeNumber(rawConfetti.B, DEFAULT_ADMIN_CONFIG.confettiCounts.B, 0, 2000),
+        C: parseSafeNumber(rawConfetti.C, DEFAULT_ADMIN_CONFIG.confettiCounts.C, 0, 2000),
+        D: parseSafeNumber(rawConfetti.D, DEFAULT_ADMIN_CONFIG.confettiCounts.D, 0, 2000),
       },
       confettiLayers: {
-        ...DEFAULT_ADMIN_CONFIG.confettiLayers,
-        ...rawLayers,
+        A: parseSafeNumber(rawLayers.A, DEFAULT_ADMIN_CONFIG.confettiLayers.A, 1, 5),
+        B: parseSafeNumber(rawLayers.B, DEFAULT_ADMIN_CONFIG.confettiLayers.B, 1, 5),
+        C: parseSafeNumber(rawLayers.C, DEFAULT_ADMIN_CONFIG.confettiLayers.C, 1, 5),
+        D: parseSafeNumber(rawLayers.D, DEFAULT_ADMIN_CONFIG.confettiLayers.D, 1, 5),
       },
     };
   } catch {
