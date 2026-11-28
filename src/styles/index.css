@@ -59,6 +59,17 @@
     );
 }
 
+/* 뜯긴(오픈된) 쿠폰 외곽 브론즈-오렌지 프레임 (보드 & 모달 공용) */
+.kuji-ticket-opened-frame {
+  background-color: var(--color-ticket-opened-border);
+  background-image: linear-gradient(
+    135deg,
+    #8c522d 0%,
+    var(--color-ticket-opened-border) 50%,
+    #59351e 100%
+  );
+}
+
 /* 배경 오버레이 부드러운 페이드인 */
 @keyframes kuji-backdrop-in {
   0% {
@@ -181,25 +192,59 @@
    A상(최상) > B상(상) > C상(중) > D상 이하(담백)
    ========================================================================== */
 
-/* A상: 강렬한 탄성 줌 + 황금빛 펄스 */
+/* A상: 폭발적인 줌인 + 강한 탄성 스케일 팝 + 지속 골드 글로우 */
 @keyframes prize-a-text {
   0% {
     opacity: 0;
-    transform: scale(0.45) rotate(-6deg);
-    filter: brightness(1.8);
+    transform: scale(0.08) rotate(-8deg);
+    filter: brightness(2.4) drop-shadow(0 0 36px rgba(253, 224, 71, 1));
   }
-  55% {
+  42% {
     opacity: 1;
-    transform: scale(1.18) rotate(2deg);
-    filter: brightness(1.3);
+    transform: scale(1.55) rotate(3deg);
+    filter: brightness(1.55) drop-shadow(0 0 32px rgba(251, 191, 36, 0.95));
+  }
+  62% {
+    transform: scale(0.84) rotate(-2deg);
+    filter: brightness(1.15) drop-shadow(0 0 18px rgba(251, 191, 36, 0.8));
   }
   78% {
-    transform: scale(0.95) rotate(-1deg);
+    transform: scale(1.18) rotate(1deg);
+    filter: brightness(1.3) drop-shadow(0 0 26px rgba(253, 224, 71, 0.95));
+  }
+  90% {
+    transform: scale(0.95) rotate(0deg);
   }
   100% {
     opacity: 1;
     transform: scale(1) rotate(0deg);
-    filter: brightness(1);
+    filter: brightness(1.08) drop-shadow(0 0 20px rgba(251, 191, 36, 0.85));
+  }
+}
+
+@keyframes prize-a-glow-pulse {
+  0%, 100% {
+    opacity: 0.75;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes prize-a-spark {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.15) rotate(45deg);
+  }
+  75% {
+    opacity: 0.85;
+    transform: scale(0.85) rotate(90deg);
   }
 }
 
@@ -229,19 +274,29 @@
   }
 }
 
-/* B상: 경쾌한 바운스 + 광택 스윕 */
+/* B상: 강한 줌인 + 탄성 스케일 팝 */
 @keyframes prize-b-text {
   0% {
     opacity: 0;
-    transform: scale(0.65) translateY(8px);
+    transform: scale(0.14);
+    filter: brightness(1.8);
   }
-  65% {
+  46% {
     opacity: 1;
-    transform: scale(1.1) translateY(-2px);
+    transform: scale(1.4);
+    filter: brightness(1.25);
+  }
+  68% {
+    transform: scale(0.88);
+    filter: brightness(1.05);
+  }
+  84% {
+    transform: scale(1.12);
   }
   100% {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: scale(1);
+    filter: brightness(1);
   }
 }
 
@@ -335,7 +390,15 @@
 }
 
 .animate-prize-a-text {
-  animation: prize-a-text 620ms var(--ease-smooth) forwards;
+  animation: prize-a-text 780ms cubic-bezier(0.2, 0.95, 0.25, 1) forwards;
+}
+
+.animate-prize-a-glow {
+  animation: prize-a-glow-pulse 1.6s ease-in-out infinite;
+}
+
+.animate-prize-a-spark {
+  animation: prize-a-spark 1.3s ease-in-out infinite;
 }
 
 .animate-prize-a-card {
@@ -347,7 +410,7 @@
 }
 
 .animate-prize-b-text {
-  animation: prize-b-text 460ms var(--ease-smooth) forwards;
+  animation: prize-b-text 660ms cubic-bezier(0.2, 0.95, 0.25, 1) forwards;
 }
 
 .animate-prize-shine {
