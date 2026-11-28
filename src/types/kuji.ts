@@ -7,6 +7,7 @@ export interface Ticket {
   id: number;
   grade: TicketGrade;
   status: TicketStatus;
+  prizeId?: string;
 }
 
 export interface DrawableTicket extends Ticket {
@@ -19,6 +20,7 @@ export interface PrizeDistribution {
 }
 
 export interface PrizeInfo {
+  id: string;
   grade: PrizeGrade;
   name: string;
   subtitle: string;
@@ -29,6 +31,7 @@ export interface AdminConfig {
   password: string;
   totalTickets: number;
   counts: Record<PrizeGrade, number>;
-  prizes: Record<PrizeGrade, PrizeInfo>;
+  prizes: Record<PrizeGrade, PrizeInfo[]>;
   confettiCounts: Record<PrizeGrade, number>;
+  confettiLayers: Record<PrizeGrade, number>;
 }

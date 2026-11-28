@@ -1,4 +1,11 @@
-import type { PrizeDistribution, Ticket, TicketGrade } from '../types/kuji';
+import { PRIZE_CATALOG } from './prizes';
+import type {
+  PrizeDistribution,
+  PrizeGrade,
+  PrizeInfo,
+  Ticket,
+  TicketGrade,
+} from '../types/kuji';
 
 const TICKETS_STORAGE_KEY = 'ichiban-board-tickets-v1';
 const VALID_GRADES = new Set<TicketGrade>(['A', 'B', 'C', 'D', 'E', 'F']);
@@ -31,31 +38,48 @@ function shuffle<T>(items: T[]): T[] {
 
 export function createInitialTickets(
   distribution: PrizeDistribution[] = DEFAULT_PRIZE_DISTRIBUTION,
-  totalTickets?: number
+  totalTickets?: number,
+  prizesByGrade: Record<PrizeGrade, PrizeInfo[]> = PRIZE_CATALOG
 ): Ticket[] {
-  const unopenedEntries: Array<{ grade: TicketGrade; status: 'unopened' | 'opened' }> =
-    distribution.flatMap(({ grade, count }) =>
-      Array.from({ length: Math.max(0, Math.floor(count)) }, () => ({
-        grade,
-        status: 'unopened' as const,
-      }))
-    );
+  const unopenedEntries: Array<{
+    grade: TicketGrade;
+    status: 'unopened' | 'opened';
+    prizeId?: string;
+  }> = distribution.flatMap(({ grade, count }) => {
+    const safeCount = Math.max(0, Math.floor(count));
+    const gradePrizes = prizesByGrade[grade];
+    const shuffledPrizes =
+      gradePrizes && gradePrizes.length > 0 ? shuffle(gradePrizes) : [];
+
+    return Array.from({ length: safeCount }, (_, index) => ({
+      grade,
+      status: 'unopened' as const,
+      prizeId:
+        shuffledPrizes.length > 0
+          ? shuffledPrizes[index % shuffledPrizes.length].id
+          : undefined,
+    }));
+  });
 
   const preOpenedCount =
     typeof totalTickets === 'number'
       ? Math.max(0, Math.floor(totalTickets) - unopenedEntries.length)
       : 0;
 
-  const preOpenedEntries: Array<{ grade: TicketGrade; status: 'unopened' | 'opened' }> =
-    Array.from({ length: preOpenedCount }, () => ({
-      grade: pickPreOpenedGrade(),
-      status: 'opened' as const,
-    }));
+  const preOpenedEntries: Array<{
+    grade: TicketGrade;
+    status: 'unopened' | 'opened';
+    prizeId?: string;
+  }> = Array.from({ length: preOpenedCount }, () => ({
+    grade: pickPreOpenedGrade(),
+    status: 'opened' as const,
+  }));
 
   return shuffle([...unopenedEntries, ...preOpenedEntries]).map((entry, index) => ({
     id: index + 1,
     grade: entry.grade,
     status: entry.status,
+    ...(entry.prizeId ? { prizeId: entry.prizeId } : {}),
   }));
 }
 
@@ -72,7 +96,8 @@ export function loadSavedTickets(): Ticket[] | null {
         item !== null &&
         typeof item.id === 'number' &&
         VALID_GRADES.has(item.grade) &&
-        (item.status === 'unopened' || item.status === 'opened')
+        (item.status === 'unopened' || item.status === 'opened') &&
+        (item.prizeId === undefined || typeof item.prizeId === 'string')
     );
 
     return isValid ? parsed : null;
