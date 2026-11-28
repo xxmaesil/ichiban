@@ -1,22 +1,40 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Settings } from 'lucide-react';
+import { AdminSettingsModal } from './components/AdminSettingsModal';
 import { PrizeResultModal } from './components/PrizeResultModal';
 import { TicketCard } from './components/TicketCard';
 import { TicketRevealModal } from './components/TicketRevealModal';
+import {
+  countsToDistribution,
+  loadAdminConfig,
+  saveAdminConfig,
+} from './data/adminConfig';
 import { createInitialTickets } from './data/initialBoard';
-import type { Ticket } from './types/kuji';
+import type { AdminConfig, DrawableTicket, PrizeGrade, Ticket, TicketGrade } from './types/kuji';
 
 interface ActiveTicketState {
-  ticket: Ticket;
+  ticket: DrawableTicket;
   originRect: DOMRect;
 }
 
-const RESULT_MODAL_DELAY_MS = 400;
+const RESULT_MODAL_DELAY_MS = 800;
+
+function isPrizeGrade(grade: TicketGrade): grade is PrizeGrade {
+  return grade === 'A' || grade === 'B' || grade === 'C' || grade === 'D';
+}
 
 export function App() {
-  const [tickets, setTickets] = useState<Ticket[]>(() => createInitialTickets());
+  const [adminConfig, setAdminConfig] = useState<AdminConfig>(() => loadAdminConfig());
+  const [tickets, setTickets] = useState<Ticket[]>(() => {
+    const initial = loadAdminConfig();
+    return createInitialTickets(
+      countsToDistribution(initial.counts),
+      initial.totalTickets
+    );
+  });
   const [active, setActive] = useState<ActiveTicketState | null>(null);
-  const [resultTicket, setResultTicket] = useState<Ticket | null>(null);
+  const [resultTicket, setResultTicket] = useState<DrawableTicket | null>(null);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
   const transitionTimerRef = useRef<number | null>(null);
 
   const remainingCount = useMemo(
@@ -34,10 +52,10 @@ export function App() {
   useEffect(() => clearTransitionTimer, []);
 
   const handleOpenTicket = (ticket: Ticket, originRect: DOMRect) => {
-    if (ticket.status === 'opened') return;
+    if (ticket.status === 'opened' || !isPrizeGrade(ticket.grade)) return;
     clearTransitionTimer();
     setResultTicket(null);
-    setActive({ ticket, originRect });
+    setActive({ ticket: { ...ticket, grade: ticket.grade }, originRect });
   };
 
   const handleTicketRevealed = (id: number) => {
@@ -49,12 +67,13 @@ export function App() {
       )
     );
 
-    if (!revealed) return;
+    if (!revealed || !isPrizeGrade(revealed.grade)) return;
+    const revealedGrade = revealed.grade;
 
     clearTransitionTimer();
     transitionTimerRef.current = window.setTimeout(() => {
       setActive(null);
-      setResultTicket({ ...revealed, status: 'opened' });
+      setResultTicket({ ...revealed, grade: revealedGrade, status: 'opened' });
       transitionTimerRef.current = null;
     }, RESULT_MODAL_DELAY_MS);
   };
@@ -74,18 +93,32 @@ export function App() {
     setResultTicket(null);
   };
 
-  const handleReset = () => {
+  const handleResetBoard = (
+    counts: Record<PrizeGrade, number>,
+    totalTickets: number
+  ) => {
     clearTransitionTimer();
     setActive(null);
     setResultTicket(null);
-    setTickets(createInitialTickets());
+    setTickets(createInitialTickets(countsToDistribution(counts), totalTickets));
+  };
+
+  const handleSaveAdminConfig = (
+    nextConfig: AdminConfig,
+    shouldResetBoard: boolean
+  ) => {
+    setAdminConfig(nextConfig);
+    saveAdminConfig(nextConfig);
+    if (shouldResetBoard) {
+      handleResetBoard(nextConfig.counts, nextConfig.totalTickets);
+    }
   };
 
   return (
-    <main className="flex min-h-dvh w-full items-center justify-center p-3 sm:p-6">
+    <main className="flex min-h-dvh w-full items-center justify-center p-3 sm:p-5 lg:p-8">
       <section
         aria-label="제일복권 추첨 보드"
-        className="kuji-board-bg relative flex w-full max-w-[680px] flex-col rounded-board border-4 border-board-frame p-board-padding shadow-board-glow"
+        className="kuji-board-bg relative flex w-full max-w-[1200px] flex-col rounded-board border-4 border-board-frame p-board-padding shadow-board-glow"
       >
         {/* 상단 상태 바 */}
         <header className="mb-4 flex items-center justify-between gap-2 text-xs font-medium text-text-secondary sm:text-sm">
@@ -94,16 +127,17 @@ export function App() {
           </span>
           <button
             type="button"
-            onClick={handleReset}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-board-surface-elevated px-3 py-1 text-text-secondary transition-colors hover:text-text-primary"
+            onClick={() => setIsAdminOpen(true)}
+            aria-label="관리자 설정"
+            title="관리자 설정"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-board-surface-elevated text-text-secondary transition-colors hover:text-text-primary"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            초기화
+            <Settings className="h-4 w-4" />
           </button>
         </header>
 
-        {/* 6열 복권 그리드 */}
-        <div className="grid grid-cols-6 gap-ticket-gap">
+        {/* 반응형 복권 그리드 */}
+        <div className="grid grid-cols-3 gap-ticket-gap sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
           {tickets.map((ticket) => (
             <TicketCard
               key={ticket.id}
@@ -125,11 +159,23 @@ export function App() {
         />
       )}
 
-      {/* 2단계: 당첨 상품 상세 안내 모달 (3초 자동 닫힘 + 수동 닫기) */}
+      {/* 2단계: 당첨 상품 상세 안내 전체화면 */}
       {resultTicket && (
         <PrizeResultModal
           ticket={resultTicket}
+          prize={adminConfig.prizes[resultTicket.grade]}
+          confettiCount={adminConfig.confettiCounts[resultTicket.grade]}
           onClose={handleCloseResultModal}
+        />
+      )}
+
+      {/* 관리자 설정 모달 (비밀번호 인증 후 열림) */}
+      {isAdminOpen && (
+        <AdminSettingsModal
+          config={adminConfig}
+          onSave={handleSaveAdminConfig}
+          onResetBoard={handleResetBoard}
+          onClose={() => setIsAdminOpen(false)}
         />
       )}
     </main>

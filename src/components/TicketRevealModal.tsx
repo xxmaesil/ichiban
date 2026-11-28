@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, Sparkles, X } from 'lucide-react';
-import type { PrizeGrade, Ticket } from '../types/kuji';
+import type { DrawableTicket, PrizeGrade } from '../types/kuji';
 
 interface TicketRevealModalProps {
-  ticket: Ticket;
+  ticket: DrawableTicket;
   originRect: DOMRect;
   onRevealed: (id: number) => void;
   onClose: () => void;
