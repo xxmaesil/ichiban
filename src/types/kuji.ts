@@ -1,11 +1,16 @@
 export type PrizeGrade = 'A' | 'B' | 'C' | 'D';
+export type TicketGrade = PrizeGrade | 'E' | 'F';
 
 export type TicketStatus = 'unopened' | 'opened';
 
 export interface Ticket {
   id: number;
-  grade: PrizeGrade;
+  grade: TicketGrade;
   status: TicketStatus;
+}
+
+export interface DrawableTicket extends Ticket {
+  grade: PrizeGrade;
 }
 
 export interface PrizeDistribution {
@@ -18,4 +23,12 @@ export interface PrizeInfo {
   name: string;
   subtitle: string;
   imageUrl?: string;
+}
+
+export interface AdminConfig {
+  password: string;
+  totalTickets: number;
+  counts: Record<PrizeGrade, number>;
+  prizes: Record<PrizeGrade, PrizeInfo>;
+  confettiCounts: Record<PrizeGrade, number>;
 }
