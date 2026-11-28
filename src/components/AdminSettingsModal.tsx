@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Check,
   ImagePlus,
@@ -62,16 +62,6 @@ export function AdminSettingsModal({
   const boardLayoutChanged =
     draft.totalTickets !== config.totalTickets ||
     PRIZE_GRADES.some((grade) => draft.counts[grade] !== config.counts[grade]);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
 
   const handlePasswordSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -198,12 +188,10 @@ export function AdminSettingsModal({
         role="dialog"
         aria-modal="true"
         aria-label="관리자 비밀번호 확인"
-        onClick={onClose}
         className="animate-kuji-backdrop fixed inset-0 z-50 flex items-center justify-center bg-overlay-backdrop p-4 backdrop-blur-md"
       >
         <form
           onSubmit={handlePasswordSubmit}
-          onClick={(event) => event.stopPropagation()}
           className="animate-kuji-result-modal relative w-full max-w-[360px] rounded-board border-2 border-board-frame/70 bg-board-surface p-6 shadow-board-glow"
         >
           <button
@@ -262,13 +250,9 @@ export function AdminSettingsModal({
       role="dialog"
       aria-modal="true"
       aria-label="관리자 설정"
-      onClick={onClose}
       className="animate-kuji-backdrop fixed inset-0 z-50 flex items-center justify-center bg-overlay-backdrop p-3 backdrop-blur-md sm:p-5"
     >
-      <div
-        onClick={(event) => event.stopPropagation()}
-        className="animate-kuji-result-modal flex max-h-[88dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-board border-2 border-board-frame/70 bg-board-surface shadow-board-glow"
-      >
+      <div className="animate-kuji-result-modal flex max-h-[88dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-board border-2 border-board-frame/70 bg-board-surface shadow-board-glow">
         {/* 헤더 */}
         <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <h2 className="text-lg font-extrabold text-text-primary">관리자 설정</h2>

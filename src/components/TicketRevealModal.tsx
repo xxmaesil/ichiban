@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import ichibanLogo from '../assets/ichiban-logo.png';
 import { TEAR_CLIP_POLYGON, TEAR_SVG_POINTS } from '../constants/ticketShape';
@@ -145,16 +145,6 @@ export function TicketRevealModal({
     return () => window.clearTimeout(timer);
   }, [originRect]);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
   const completeReveal = () => {
     setProgress(1);
     setIsDragging(false);
@@ -208,7 +198,6 @@ export function TicketRevealModal({
       role="dialog"
       aria-modal="true"
       aria-label={`${ticket.id}번 쿠폰 오픈`}
-      onClick={onClose}
       className="animate-kuji-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay-backdrop p-4 backdrop-blur-md"
     >
       {/* 상단 우측 닫기 버튼 */}
@@ -221,10 +210,7 @@ export function TicketRevealModal({
         <X className="h-5 w-5" />
       </button>
 
-      <div
-        onClick={(event) => event.stopPropagation()}
-        className="relative flex w-full max-w-[440px] flex-col items-center"
-      >
+      <div className="relative flex w-full max-w-[440px] flex-col items-center">
         {/* 상단 안내 문구 */}
         <div className="animate-kuji-fade-up mb-7 text-center">
           <p className="text-lg font-extrabold tracking-tight text-board-frame-highlight sm:text-xl">
