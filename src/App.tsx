@@ -9,7 +9,11 @@ import {
   loadAdminConfig,
   saveAdminConfig,
 } from './data/adminConfig';
-import { createInitialTickets } from './data/initialBoard';
+import {
+  createInitialTickets,
+  loadSavedTickets,
+  saveTickets,
+} from './data/initialBoard';
 import type { AdminConfig, DrawableTicket, PrizeGrade, Ticket, TicketGrade } from './types/kuji';
 
 interface ActiveTicketState {
@@ -26,6 +30,8 @@ function isPrizeGrade(grade: TicketGrade): grade is PrizeGrade {
 export function App() {
   const [adminConfig, setAdminConfig] = useState<AdminConfig>(() => loadAdminConfig());
   const [tickets, setTickets] = useState<Ticket[]>(() => {
+    const saved = loadSavedTickets();
+    if (saved) return saved;
     const initial = loadAdminConfig();
     return createInitialTickets(
       countsToDistribution(initial.counts),
@@ -36,6 +42,10 @@ export function App() {
   const [resultTicket, setResultTicket] = useState<DrawableTicket | null>(null);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const transitionTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    saveTickets(tickets);
+  }, [tickets]);
 
   const remainingCount = useMemo(
     () => tickets.filter((ticket) => ticket.status !== 'opened').length,

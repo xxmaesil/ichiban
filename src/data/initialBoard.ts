@@ -1,5 +1,8 @@
 import type { PrizeDistribution, Ticket, TicketGrade } from '../types/kuji';
 
+const TICKETS_STORAGE_KEY = 'ichiban-board-tickets-v1';
+const VALID_GRADES = new Set<TicketGrade>(['A', 'B', 'C', 'D', 'E', 'F']);
+
 /** 기본 제일복권 1세트(80장) A~D 등급 구성 */
 export const DEFAULT_PRIZE_DISTRIBUTION: PrizeDistribution[] = [
   { grade: 'A', count: 4 },
@@ -54,4 +57,34 @@ export function createInitialTickets(
     grade: entry.grade,
     status: entry.status,
   }));
+}
+
+export function loadSavedTickets(): Ticket[] | null {
+  try {
+    const raw = window.localStorage.getItem(TICKETS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+
+    const isValid = parsed.every(
+      (item): item is Ticket =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof item.id === 'number' &&
+        VALID_GRADES.has(item.grade) &&
+        (item.status === 'unopened' || item.status === 'opened')
+    );
+
+    return isValid ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveTickets(tickets: Ticket[]): void {
+  try {
+    window.localStorage.setItem(TICKETS_STORAGE_KEY, JSON.stringify(tickets));
+  } catch {
+    // localStorage 예외 시 메모리 상태만 유지
+  }
 }
